@@ -77,7 +77,7 @@ together with its Claude transcripts, tab/shift-tab switch views.
 | key | default | meaning |
 |---|---|---|
 | `SC_PROFILES` | `~/.config/superclaude/profiles` | roles, classes, map, templates |
-| `SC_TMUX_SOCKET` | `superclaude` | the tmux server; `codeman` shares [Codeman](https://github.com/marc-schuetze/codeman-superclaude)'s |
+| `SC_TMUX_SOCKET` | `superclaude` | the tmux server |
 | `SC_HARNESS` | `claude` | default harness |
 | `SC_LEGACY_SOCKETS` | empty | other tmux servers whose `sc\|`/`ag\|` sessions the picker still lists |
 | `SCD_HOST` | empty | `user@host` for `scd` |
