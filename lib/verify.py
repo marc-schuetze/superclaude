@@ -8,7 +8,7 @@
   mcp      every mcp.json (roles, classes) and global harness config parses, stdio
            commands exist, no literal tokens; --mcp also sends `initialize` to each server
   memory   MEMORY.md within Claude's load limit, no orphan files, no dead index links
-  parity   claude and codex get the same role kit: MCP names, memory, recall/sync hooks
+  parity   claude, codex and omp get the same role kit: MCP names, memory, recall/sync hooks
   --host   runs `agent verify` on another machine over ssh
 NAME limits the role/class checks to these roles or classes. Stdlib only.
 """
@@ -178,9 +178,15 @@ def check_mcp(roles, classes):
         m = json.loads(oc.read_text()).get("mcp", {})
         check_servers(m.get("servers", m), "opencode.json")
         glob["opencode"] = set(m.get("servers", m))
+    om = HOME / ".omp/agent/mcp.json"
+    if om.is_file():
+        o = load_mcp_json(om)
+        check_servers(o, "~/.omp/agent/mcp.json")
+        glob["omp"] = set(o)
     # outside `agent` every harness should see the same global servers (marc, 27.10.: claude = codex)
-    if "claude" in glob and "codex" in glob and glob["claude"] != glob["codex"]:
-        report("FAIL", "parity", f"global MCP: claude {sorted(glob['claude'])} != codex {sorted(glob['codex'])}")
+    for h in ("codex", "omp"):
+        if "claude" in glob and h in glob and glob["claude"] != glob[h]:
+            report("FAIL", "parity", f"global MCP: claude {sorted(glob['claude'])} != {h} {sorted(glob[h])}")
     for h in ("vibe", "opencode"):
         if h in glob and "claude" in glob and glob[h] != glob["claude"]:
             report("WARN", "parity", f"global MCP: {h} {sorted(glob[h])} != claude {sorted(glob['claude'])}")
@@ -254,7 +260,7 @@ def check_memory(roles):
 
 def check_parity(roles, configs, here):
     sys.path.insert(0, str(here))
-    import codex_args
+    import codex_args, omp_args
     for r in roles:
         label = r.name
         a = codex_args.main(str(r), str(r))
@@ -273,6 +279,16 @@ def check_parity(roles, configs, here):
                 report("FAIL", "parity", f"{label}: codex gets no recall/sync hooks")
         if (r / "memory/MEMORY.md").is_file() and "# Role memory" not in ov.get("developer_instructions", ""):
             report("FAIL", "parity", f"{label}: codex gets no role memory")
+        o = omp_args.main(str(r), str(r))
+        only = o[o.index("--only-mcp") + 1]
+        got = set() if only == omp_args.NO_SERVER else set(only.split(","))
+        if want != got:
+            report("FAIL", "parity", f"{label}: omp MCP {sorted(got)} != mcp.json {sorted(want)}")
+        if (r / "memory").is_dir() and "-e" not in o:
+            report("FAIL", "parity", f"{label}: omp gets no recall/sync extension")
+        sp = o[o.index("--append-system-prompt") + 1] if "--append-system-prompt" in o else ""
+        if (r / "memory/MEMORY.md").is_file() and "# Role memory" not in sp:
+            report("FAIL", "parity", f"{label}: omp gets no role memory")
 
 
 def main(argv):
