@@ -26,6 +26,9 @@ run() {  # $1 harness, $2 role|class, $3 port
         codex)    cmd="${cmd/codex /codex exec } -c model_provider=cap -c 'model_providers.cap={name=\"cap\",base_url=\"$url/v1\",wire_api=\"responses\"}' -c model=x hi" ;;
         opencode) printf '{"provider":{"cap":{"npm":"@ai-sdk/openai-compatible","options":{"baseURL":"%s/v1","apiKey":"x"},"models":{"x":{}}}}}' "$url" > "$TMP/oc-$kind.json"
                   cmd="OPENCODE_CONFIG=$TMP/oc-$kind.json ${cmd/opencode /opencode run } --model cap/x hi" ;;
+        omp)      mkdir -p "$TMP/ompcfg-$kind"; cp ~/.omp/agent/mcp.json "$TMP/ompcfg-$kind/" 2>/dev/null || true
+                  printf 'providers:\n  cap:\n    baseUrl: %s/v1\n    api: openai-completions\n    auth: none\n    models:\n      - id: x\n        name: x\n        contextWindow: 128000\n        maxTokens: 1000\n' "$url" > "$TMP/ompcfg-$kind/models.yml"
+                  cmd="OMP_MCP_STARTUP_TIMEOUT_MS=0 PI_CODING_AGENT_DIR=$TMP/ompcfg-$kind $cmd --model cap/x --no-session -p hi" ;;
         vibe)     cmd="VIBE_PROVIDERS='[{\"name\":\"cap\",\"api_base\":\"$url/v1\",\"api_key_env_var\":\"\",\"backend\":\"generic\"}]' VIBE_MODELS='[{\"name\":\"x\",\"provider\":\"cap\",\"alias\":\"x\"}]' VIBE_ACTIVE_MODEL=x $cmd -p hi" ;;
     esac
     (cd "$dir" && timeout 180 bash -c "$cmd" </dev/null >"$out.log" 2>&1)
@@ -40,7 +43,8 @@ def strings(x):
     if isinstance(x, str): return [x]
     vals = x.values() if isinstance(x, dict) else x if isinstance(x, list) else []
     return [s for v in vals for s in strings(v)]
-text = html.unescape("\n".join(strings(json.load(open(files[0])))))  # vibe escapes skill XML
+# the main turn is the largest request (omp also sends title/skill-description calls)
+text = html.unescape("\n".join(strings(json.load(open(max(files, key=os.path.getsize))))))  # vibe escapes skill XML
 want = {"global": g, "role" if kind == "role" else "class": r if kind == "role" else c}
 want |= {f"skill:{s}": s for s in os.listdir(os.path.expanduser("~/.claude/skills"))}
 # role/class kit beyond the rules: its own skills and, for a role, the memory index
@@ -62,7 +66,7 @@ sys.exit(1 if bad else 0)
 EOF
 }
 
-(($#)) || set -- claude codex opencode vibe
+(($#)) || set -- claude codex omp opencode vibe
 rc=0; port=18800
 for h in "$@"; do for kind in role class; do
     port=$((port + 1)); run $h $kind $port || rc=1

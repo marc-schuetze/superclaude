@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# superclaude — Claude Code (or codex/opencode/vibe) in tmux sessions, with profiles.
+# superclaude — Claude Code (or codex/omp/opencode/vibe) in tmux sessions, with profiles.
 # sc, agent and ag are the same command.
 #
 #   sc                    picker: roles, running sessions, "+ here" ($PWD); tab cycles
@@ -18,7 +18,7 @@
 #   sc sync               commit/pull/push memory + notes of all roles
 #   sc verify [--mcp] [--host H] [NAME..]  read-only check: skills, MCP, memory,
 #                         claude/codex parity; --mcp starts every server once
-#   sc -h HARNESS ...     claude (default) | codex | opencode | vibe
+#   sc -h HARNESS ...     claude (default) | codex | omp | opencode | vibe
 #
 # Local setup lives outside the repo:
 #   ~/.config/superclaude/config  KEY=VALUE lines: SC_PROFILES, SC_TMUX_SOCKET,
@@ -212,6 +212,8 @@ harness_cmd() {
             echo "$cmd" ;;
         # codex: same kit via -c overrides (CLAUDE.md, system.md, mcp.json, dirs)
         codex)    echo "codex --dangerously-bypass-approvals-and-sandbox $("$HERE/lib/codex_args.py" "$conf" "$dir")" ;;
+        # omp: AGENTS.md, .claude/skills and mcp.json of the working dir load natively; the rest via lib/omp_args.py
+        omp)      echo "omp $("$HERE/lib/omp_args.py" "$conf" "$dir")" ;;
         # AGENTS.md (global and role) both read natively; system.md: opencode
         # takes it as an extra instructions file, vibe has no slot for it
         opencode)
@@ -236,7 +238,7 @@ harness_cmd() {
                 done
             fi
             echo "$vb" ;;
-        *) die "unknown harness: $h (claude|codex|opencode|vibe)" ;;
+        *) die "unknown harness: $h (claude|codex|omp|opencode|vibe)" ;;
     esac
 }
 
@@ -270,7 +272,7 @@ open_session() {
     if [[ -n "${INITIAL_PROMPT:-}" ]]; then
         case "$h" in
             claude) ;;   # already inside harness_cmd
-            codex)  cmd="$cmd $(printf %q "$INITIAL_PROMPT")" ;;
+            codex|omp) cmd="$cmd $(printf %q "$INITIAL_PROMPT")" ;;
             *) echo "superclaude: initial prompt not supported for $h, ignored" >&2 ;;
         esac
     fi

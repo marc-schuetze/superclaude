@@ -9,7 +9,7 @@ The repo is the generic base. Everything personal lives outside it, under
 
 ## Layers
 
-1. **Session.** A harness (claude, codex, opencode, vibe) runs in a tmux session
+1. **Session.** A harness (claude, codex, omp, opencode, vibe) runs in a tmux session
    on one server (`tmux -L superclaude`). The session is named `sc|<dir>[-N]`;
    its identity is stored in session options (`@sc_dir`, `@sc_key`,
    `@sc_harness`), so names only have to be unique.
